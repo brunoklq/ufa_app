@@ -25,5 +25,13 @@ val seedListings = listOf(
     ListingEntity(title = "Large double · Ballsbridge", price = 310, roomType = "Bedroom",
         description = "Large double room in a period house. Parking available.",
         availableFrom = "20 Jan", latitude = 53.3290, longitude = -6.2310,
+        hostName = "Tom B.", hostPhone = "353899998888", hostEmail = "tom@example.com"),
+    ListingEntity(title = "Large double · Ballsbridge34", price = 310, roomType = "Bedroom",
+        description = "Large double room in a period house. Parking available.",
+        availableFrom = "20 Jan", latitude = 53.3290, longitude = -6.2310,
+        hostName = "Tom B.", hostPhone = "353899998888", hostEmail = "tom@example.com"),
+    ListingEntity(title = "Large double · Ballsbridge65", price = 310, roomType = "Bedroom",
+        description = "Large double room in a period house. Parking available.",
+        availableFrom = "20 Jan", latitude = 53.3290, longitude = -6.2310,
         hostName = "Tom B.", hostPhone = "353899998888", hostEmail = "tom@example.com")
 )

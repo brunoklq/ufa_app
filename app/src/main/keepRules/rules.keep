@@ -9,4 +9,10 @@
 # class:
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
+
+
+
+#cmds necessaries
+#clear database
+#  ~/Library/Android/sdk/platform-tools/adb shell pm clear com.example.ufa
 #}
