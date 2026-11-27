@@ -16,9 +16,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat.startActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import com.example.ufa.data.UfaRepository
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ufa.ui.components.ComingSoon
 import com.example.ufa.ui.components.UfaBottomBar
 import com.example.ufa.ui.components.UfaTab
@@ -29,7 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        lifecycleScope.launch { UfaRepository.getInstance(this@MainActivity).seedIfEmpty() }
+        //lifecycleScope.launch { UfaRepository.getInstance(this@MainActivity).seedIfEmpty() }
         enableEdgeToEdge()
         setContent {
             UfaTheme {
@@ -73,7 +75,12 @@ fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit) {
         // innerPadding = space taken by the status bar and the bottom bar
         val contentModifier = Modifier.padding(innerPadding)
         when (selectedTab) {
-            UfaTab.HOME -> HomeScreen(onRoomClick = onRoomClick, modifier = contentModifier)
+            //UfaTab.HOME -> HomeScreen(onRoomClick = onRoomClick, modifier = contentModifier)
+            UfaTab.HOME -> {
+                val homeViewModel: HomeViewModel = viewModel()
+                val rooms by homeViewModel.rooms.collectAsStateWithLifecycle()
+                HomeScreen(rooms = rooms, onRoomClick, onFavouriteClick = homeViewModel::toggleFavourite, modifier = contentModifier)
+            }
             UfaTab.FAVOURITES -> ComingSoon("Favourites", contentModifier)
             UfaTab.MY_ROOMS -> ComingSoon("My rooms", contentModifier)
             UfaTab.PROFILE -> ComingSoon("Profile", contentModifier)

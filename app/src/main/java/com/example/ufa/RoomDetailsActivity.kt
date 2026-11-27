@@ -8,7 +8,19 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ufa.ui.theme.UfaTheme
+
+import androidx.compose.foundation.layout.fillMaxSize
+
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+
+
 
 class RoomDetailsActivity : ComponentActivity() {
 
@@ -17,11 +29,16 @@ class RoomDetailsActivity : ComponentActivity() {
         const val EXTRA_ROOM_ID = "room_id"
     }
 
+    private val viewModel: RoomDetailsViewModel by viewModels ()
+
+
+    /*
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         // 1. Read the ID that Home put into the explicit Intent
+
         val roomId = intent.getIntExtra(EXTRA_ROOM_ID, -1)
         val room = sampleListings.find { it.id == roomId }
         if (room == null) {
@@ -42,6 +59,35 @@ class RoomDetailsActivity : ComponentActivity() {
             }
         }
     }
+*/
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            UfaTheme {
+                val room by viewModel.room.collectAsStateWithLifecycle()
+                val current = room
+
+                if (current == null) {
+                    // While the database loads the room
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    RoomDetailsScreen(
+                        room = current,
+                        onBack = { finish() },
+                        onFavouriteClick = viewModel::toggleFavourite,
+                        onWhatsApp = { openWhatsApp(current) },
+                        onEmail = { openEmail(current) },
+                        onDirections = { openDirections(current) }
+                    )
+                }
+            }
+        }
+    }
+
 
     private fun messageFor(room: RoomListing) =
         "Hi ${room.hostName}, I saw your room \"${room.title}\" on UFA. Is it still available?"

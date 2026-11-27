@@ -1,5 +1,6 @@
 package com.example.ufa
 
+import android.util.Log.i
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,15 +22,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.room.Room
 import com.example.ufa.ui.components.RoomCard
 import com.example.ufa.ui.theme.UfaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onRoomClick: (RoomListing) -> Unit, modifier: Modifier = Modifier) {
+//fun HomeScreen(onRoomClick: (RoomListing) -> Unit, modifier: Modifier = Modifier) { // latter
+
+fun HomeScreen(rooms: List<RoomListing>, onRoomClick:(RoomListing) -> Unit, onFavouriteClick: (RoomListing) -> Unit, modifier: Modifier = Modifier) {
+
     var query by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("All") }
-    val rooms = remember { sampleListings.toMutableStateList() }
+    //val rooms = remember { sampleListings.toMutableStateList() }
     val filters = listOf("All", "Under €200", "€200–€300")
 
     // Filter by price + search text, then sort by distance (as in the proposal)
@@ -147,11 +152,11 @@ fun HomeScreen(onRoomClick: (RoomListing) -> Unit, modifier: Modifier = Modifier
                 RoomCard(
                     room = room,
                     onClick = { onRoomClick(room) },
-                    onFavouriteClick = {
-                        val i = rooms.indexOfFirst { it.id == room.id }
-                        rooms[i] = rooms[i].copy(favourite = !rooms[i].favourite)
-                    }
-                )
+
+                    //onFavouriteClick = { val i = rooms.indexOfFirst { it.id == room.id } rooms[i] = rooms[i].copy(favourite = !rooms[i].favourite) }
+                    onFavouriteClick = {onFavouriteClick(room)}
+                    )
+
             }
         }
     }
@@ -160,5 +165,7 @@ fun HomeScreen(onRoomClick: (RoomListing) -> Unit, modifier: Modifier = Modifier
 @Preview(showBackground = true)
 @Composable
 fun HomeScreenPreview() {
-    UfaTheme { HomeScreen(onRoomClick = { }) }
+
+    //UfaTheme { HomeScreen(onRoomClick = { }) }
+    UfaTheme { HomeScreen(rooms = sampleListings, onRoomClick = { }, onFavouriteClick = { }) }
 }

@@ -1,5 +1,6 @@
 package com.example.ufa
 
+import android.R.attr.description
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -32,11 +33,12 @@ import com.example.ufa.ui.theme.UfaTheme
 fun RoomDetailsScreen(
     room: RoomListing,
     onBack: () -> Unit,
+    onFavouriteClick: () -> Unit,
     onWhatsApp: () -> Unit,
     onEmail: () -> Unit,
     onDirections: () -> Unit
 ) {
-    var favourite by remember { mutableStateOf(room.favourite) }
+    //var favourite by remember { mutableStateOf(room.favourite) }
     var selectedFilter by remember { mutableStateOf("All") }
     var showContactDialog by remember { mutableStateOf(false) }
     val photoFilters = listOf("All", "Bedroom", "Kitchen", "Bathroom")
@@ -82,10 +84,12 @@ fun RoomDetailsScreen(
                     modifier = Modifier.align(Alignment.TopStart).padding(16.dp)
                 )
                 CircleIconButton(
-                    icon = if (favourite) R.drawable.ic_heart_filled else R.drawable.ic_heart,
+                    //icon = if (favourite) R.drawable.ic_heart_filled else R.drawable.ic_heart,
+                    icon = if(room.favourite) R.drawable.ic_heart_filled else R.drawable.ic_heart,
                     description = "Favourite",
-                    onClick = { favourite = !favourite },
-                    tint = if (favourite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
+                    //onClick = { favourite = !favourite },
+                    onClick = onFavouriteClick,
+                    tint = if (room.favourite) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
                 )
                 PhotoTag(
@@ -229,5 +233,5 @@ private fun PhotoTag(text: String, modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 fun RoomDetailsPreview() {
-    UfaTheme { RoomDetailsScreen(sampleListings.first(), {}, {}, {}, {}) }
+    UfaTheme { RoomDetailsScreen(sampleListings.first(), {}, {}, {}, {}, {}) }
 }
