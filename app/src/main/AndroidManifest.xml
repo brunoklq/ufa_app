@@ -31,6 +31,9 @@
             android:label="@string/title_activity_register"
             android:theme="@style/Theme.Ufa"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".PostRoomActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

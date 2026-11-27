@@ -26,7 +26,7 @@ import com.example.ufa.ui.theme.UfaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onRoomClick: (RoomListing) -> Unit) {
+fun HomeScreen(onRoomClick: (RoomListing) -> Unit, modifier: Modifier = Modifier) {
     var query by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("All") }
     val rooms = remember { sampleListings.toMutableStateList() }
@@ -45,10 +45,9 @@ fun HomeScreen(onRoomClick: (RoomListing) -> Unit) {
         .sortedBy { it.distanceKm }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -141,7 +140,7 @@ fun HomeScreen(onRoomClick: (RoomListing) -> Unit) {
             columns = GridCells.Fixed(2),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 16.dp),
+            contentPadding = PaddingValues(bottom = 88.dp),
             modifier = Modifier.weight(1f)
         ) {
             items(visibleRooms, key = { it.id }) { room ->
