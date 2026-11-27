@@ -45,6 +45,9 @@ interface PhotoDao {
     @Query("SELECT * FROM photos WHERE listingId = :listingId")
     fun observeForListing(listingId: Int): Flow<List<PhotoEntity>>
 
+    @Query("SELECT * FROM photos ORDER BY id")
+    fun observeAll(): Flow<List<PhotoEntity>>
+
     @Insert suspend fun insert(photo: PhotoEntity)
     @Delete suspend fun delete(photo: PhotoEntity)
 }

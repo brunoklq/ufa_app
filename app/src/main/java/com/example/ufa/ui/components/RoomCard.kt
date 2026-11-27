@@ -12,14 +12,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.example.ufa.R
 import com.example.ufa.RoomListing
 import com.example.ufa.ui.theme.UfaPhoto
+import java.io.File
 
 // Figma: RoomCard component
 @Composable
@@ -42,12 +45,23 @@ fun RoomCard(
                 .height(112.dp)
                 .background(UfaPhoto)
         ) {
-            Icon(
-                painterResource(R.drawable.ic_image),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp).align(Alignment.Center)
-            )
+
+            val cover = room.coverPhoto
+            if(cover != null){
+                AsyncImage(
+                    model = File(cover),
+                    contentDescription = room.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+            } else {
+                Icon(
+                    painterResource(R.drawable.ic_image),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(32.dp).align(Alignment.Center)
+                )
+            }
             // Room type tag (will come from ML Kit later)
             Text(
                 text = room.roomType,

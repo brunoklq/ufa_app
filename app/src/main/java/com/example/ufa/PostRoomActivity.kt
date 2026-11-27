@@ -1,35 +1,67 @@
 package com.example.ufa
 
+import android.content.ActivityNotFoundException
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.ufa.data.PhotoStorage
 import com.example.ufa.ui.theme.UfaTheme
+import java.io.File
 
 class PostRoomActivity : ComponentActivity() {
+
+    private val viewModel: PostRoomViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
         setContent {
             UfaTheme {
-                Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        Text("Post a room", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("Camera + form come in Step 8")
-                        OutlinedButton(onClick = { finish() }) { Text("Back") }
+                // Path of the file the camera is writing to (survives rotation)
+                var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
+
+                // IMPLICIT Intent: TakePicture() = ACTION_IMAGE_CAPTURE
+                val takePicture = rememberLauncherForActivityResult(
+                    ActivityResultContracts.TakePicture()
+                ) { success ->
+                    val path = pendingPath
+                    if (path != null) {
+                        if (success) viewModel.addPhoto(path) else File(path).delete()
+                    }
+                    pendingPath = null
+                }
+
+                // Close the screen after publishing
+                LaunchedEffect(viewModel.published) {
+                    if (viewModel.published) {
+                        Toast.makeText(this@PostRoomActivity, "Room published!", Toast.LENGTH_SHORT).show()
+                        finish()
                     }
                 }
+
+                PostRoomScreen(
+                    viewModel = viewModel,
+                    onBack = { finish() },
+                    onTakePhoto = {
+                        val file = PhotoStorage.newPhotoFile(this@PostRoomActivity)
+                        pendingPath = file.absolutePath
+                        try {
+                            takePicture.launch(PhotoStorage.uriFor(this@PostRoomActivity, file))
+                        } catch (e: ActivityNotFoundException) {
+                            file.delete()
+                            pendingPath = null
+                            Toast.makeText(this@PostRoomActivity, "No camera app found", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
             }
         }
     }

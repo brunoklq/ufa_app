@@ -2,30 +2,47 @@ package com.example.ufa.data
 
 import android.content.Context
 import android.location.Location
+import androidx.room.withTransaction
 import com.example.ufa.RoomListing
+import com.example.ufa.RoomPhoto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlin.collections.map
 import kotlin.math.roundToInt
 
 // Until GPS arrives (Step 9), distances are measured from Griffith College
-private const val DEFAULT_LAT = 53.3310
-private const val DEFAULT_LNG = -6.2790
+const val DEFAULT_LAT = 53.3310
+const val DEFAULT_LNG = -6.2790
 
-class UfaRepository private constructor(db: UfaDatabase) {
 
+
+//class UfaRepository private constructor(db: UfaDatabase) {
+class UfaRepository private constructor(private val db: UfaDatabase) {
     private val listingDao = db.listingDao()
     private val favouriteDao = db.favouriteDao()
 
+    private val photoDao = db.photoDao()
+
     // All available rooms + whether each one is a favourite
+// All available rooms + favourite flag + their photos
     val availableListings: Flow<List<RoomListing>> =
-        combine(listingDao.observeAvailable(), favouriteDao.observeIds()) { listings, favIds ->
-            listings.map { it.toListing(favourite = it.id in favIds) }
+        combine(
+            listingDao.observeAvailable(),
+            favouriteDao.observeIds(),
+            photoDao.observeAll()
+        ) { listings, favIds, photos ->
+            val photosByListing = photos.groupBy { it.listingId }
+            listings.map { it.toListing(it.id in favIds, photosByListing[it.id].orEmpty()) }
         }
 
     // One room by ID (for Room details)
     fun listing(id: Int): Flow<RoomListing?> =
-        combine(listingDao.observeById(id), favouriteDao.observeIds()) { listing, favIds ->
-            listing?.toListing(favourite = listing.id in favIds)
+        combine(
+            listingDao.observeById(id),
+            favouriteDao.observeIds(),
+            photoDao.observeForListing(id)
+        ) { listing, favIds, photos ->
+            listing?.toListing(listing.id in favIds, photos)
         }
 
     suspend fun setFavourite(listingId: Int, favourite: Boolean) {
@@ -38,6 +55,16 @@ class UfaRepository private constructor(db: UfaDatabase) {
         if (listingDao.count() == 0) listingDao.insertAll(seedListings)
     }
 
+
+    // create saves the listing and all photos together
+
+    suspend fun postListing(listing: ListingEntity, photos: List<PhotoEntity>) {
+        db.withTransaction {
+            val newId = listingDao.insert(listing).toInt()
+            photos.forEach { photoDao.insert((it.copy(listingId = newId))) }
+        }
+    }
+
     companion object {
         @Volatile private var INSTANCE: UfaRepository? = null
         fun getInstance(context: Context): UfaRepository =
@@ -48,7 +75,7 @@ class UfaRepository private constructor(db: UfaDatabase) {
 }
 
 // Converts a database row into what the screen shows
-private fun ListingEntity.toListing(favourite: Boolean): RoomListing {
+private fun ListingEntity.toListing(favourite: Boolean, photos: List<PhotoEntity>): RoomListing {
     val result = FloatArray(1)
     Location.distanceBetween(DEFAULT_LAT, DEFAULT_LNG, latitude, longitude, result)
     return RoomListing(
@@ -64,6 +91,7 @@ private fun ListingEntity.toListing(favourite: Boolean): RoomListing {
         hostPhone = hostPhone,
         hostEmail = hostEmail,
         latitude = latitude,
-        longitude = longitude
+        longitude = longitude,
+        photos = photos.map { RoomPhoto(it.filePath, it.roomType)}
     )
 }

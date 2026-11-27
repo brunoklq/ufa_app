@@ -14,8 +14,16 @@ data class RoomListing(
     val hostPhone: String = "353871234567",   // international format, no "+" or spaces (needed by WhatsApp)
     val hostEmail: String = "maria@example.com",
     val latitude: Double = 53.3302,
-    val longitude: Double = -6.2780
+    val longitude: Double = -6.2780,
+    val photos: List<RoomPhoto> = emptyList()
 )
+
+//show the first photo
+{
+    val coverPhoto: String? get() = photos.firstOrNull()?.filePath
+}
+
+data class RoomPhoto(val filePath: String, val roomType: String)
 
 val sampleListings = listOf(
     RoomListing(1, 180, "Double room · Rathmines", 0.4, "Bedroom", true, latitude = 53.3225, longitude = -6.2650),

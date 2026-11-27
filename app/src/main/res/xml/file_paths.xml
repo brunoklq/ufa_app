@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Photos are saved in app storage: files/room_photos/ -->
+    <files-path name="room_photos" path="room_photos/" />
+</paths>
