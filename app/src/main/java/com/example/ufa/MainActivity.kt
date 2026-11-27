@@ -16,14 +16,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat.startActivity
+import kotlinx.coroutines.launch
+import com.example.ufa.data.UfaRepository
+import androidx.lifecycle.lifecycleScope
 import com.example.ufa.ui.components.ComingSoon
 import com.example.ufa.ui.components.UfaBottomBar
 import com.example.ufa.ui.components.UfaTab
 import com.example.ufa.ui.theme.UfaTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        lifecycleScope.launch { UfaRepository.getInstance(this@MainActivity).seedIfEmpty() }
         enableEdgeToEdge()
         setContent {
             UfaTheme {
