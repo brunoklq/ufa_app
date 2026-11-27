@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.ufa.data.LocationTracker
 import com.example.ufa.data.PhotoStorage
 import com.example.ufa.ui.theme.UfaTheme
 import java.io.File
@@ -22,6 +23,7 @@ class PostRoomActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        LocationTracker.refresh(this)
 
         setContent {
             UfaTheme {

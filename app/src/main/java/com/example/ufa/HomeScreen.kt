@@ -30,7 +30,7 @@ import com.example.ufa.ui.theme.UfaTheme
 @Composable
 //fun HomeScreen(onRoomClick: (RoomListing) -> Unit, modifier: Modifier = Modifier) { // latter
 
-fun HomeScreen(rooms: List<RoomListing>, onRoomClick:(RoomListing) -> Unit, onFavouriteClick: (RoomListing) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(rooms: List<RoomListing>, locationLabel: String, onRoomClick:(RoomListing) -> Unit, onFavouriteClick: (RoomListing) -> Unit, modifier: Modifier = Modifier) {
 
     var query by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("All") }
@@ -69,7 +69,7 @@ fun HomeScreen(rooms: List<RoomListing>, onRoomClick:(RoomListing) -> Unit, onFa
                         painterResource(R.drawable.ic_pin), contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp)
                     )
-                    Text("Rathmines, Dublin 6", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(locationLabel, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(
@@ -167,5 +167,5 @@ fun HomeScreen(rooms: List<RoomListing>, onRoomClick:(RoomListing) -> Unit, onFa
 fun HomeScreenPreview() {
 
     //UfaTheme { HomeScreen(onRoomClick = { }) }
-    UfaTheme { HomeScreen(rooms = sampleListings, onRoomClick = { }, onFavouriteClick = { }) }
+    UfaTheme { HomeScreen(rooms = sampleListings, locationLabel = "Rathmines, Dublin 6", onRoomClick = { }, onFavouriteClick = { }) }
 }

@@ -23,7 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.example.ufa.data.LocationTracker
 import com.example.ufa.ui.theme.UfaPrimarySoft
 import java.io.File
 
@@ -35,6 +37,7 @@ fun PostRoomScreen(
     onTakePhoto: () -> Unit
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val here by LocationTracker.location.collectAsStateWithLifecycle()
     val primary = MaterialTheme.colorScheme.primary
 
     Scaffold(
@@ -152,7 +155,7 @@ fun PostRoomScreen(
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(painterResource(R.drawable.ic_pin), null, tint = muted, modifier = Modifier.size(16.dp))
-                Text("Location: Griffith College for now (GPS in Step 9)", fontSize = 12.sp, color = muted)
+                Text(here?.let{"Location: ${it.label} (your current position)"} ?: "Location: Griffith College(turn on location to use GPS)", fontSize = 12.sp, color = muted)
             }
         }
     }

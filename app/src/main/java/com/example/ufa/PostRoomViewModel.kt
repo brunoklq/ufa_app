@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.ufa.data.DEFAULT_LAT
 import com.example.ufa.data.DEFAULT_LNG
 import com.example.ufa.data.ListingEntity
+import com.example.ufa.data.LocationTracker
 import com.example.ufa.data.PhotoEntity
 import com.example.ufa.data.UfaRepository
 import kotlinx.coroutines.launch
@@ -68,14 +69,15 @@ class PostRoomViewModel(application: Application) : AndroidViewModel(application
 
         isSaving = true
         viewModelScope.launch {
+            val here = LocationTracker.location.value
             val listing = ListingEntity(
                 title = title.trim(),
                 price = priceValue,
                 description = description.trim(),
                 roomType = photos.first().roomType,     // first photo = main type
                 availableFrom = availableFrom.ifBlank { "Now" },
-                latitude = DEFAULT_LAT,                 // real GPS in Step 9
-                longitude = DEFAULT_LNG,
+                latitude = here?.latitude?: DEFAULT_LAT,                 // real GPS in Step 9
+                longitude = here?.longitude?: DEFAULT_LNG,
                 hostName = hostName.trim(),
                 hostPhone = hostPhone.filter { it.isDigit() },  // "+353 87…" → "35387…"
                 hostEmail = hostEmail.trim()

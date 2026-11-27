@@ -23,27 +23,30 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
 
     private val photoDao = db.photoDao()
 
-    // All available rooms + whether each one is a favourite
-// All available rooms + favourite flag + their photos
+// All available rooms, measured from the user and sorted by distance
     val availableListings: Flow<List<RoomListing>> =
         combine(
             listingDao.observeAvailable(),
             favouriteDao.observeIds(),
-            photoDao.observeAll()
-        ) { listings, favIds, photos ->
+            photoDao.observeAll(),
+            LocationTracker.location
+        ) { listings, favIds, photos, here ->
             val photosByListing = photos.groupBy { it.listingId }
-            listings.map { it.toListing(it.id in favIds, photosByListing[it.id].orEmpty()) }
+            listings.map { it.toListing(it.id in favIds, photosByListing[it.id].orEmpty(), here) }.sortedBy { it.distanceKm }// nearest first
         }
-
-    // One room by ID (for Room details)
     fun listing(id: Int): Flow<RoomListing?> =
         combine(
             listingDao.observeById(id),
             favouriteDao.observeIds(),
-            photoDao.observeForListing(id)
-        ) { listing, favIds, photos ->
-            listing?.toListing(listing.id in favIds, photos)
+            photoDao.observeForListing(id),
+            LocationTracker.location
+        ) { listing, favIds, photos, here -> listing?.toListing(listing.id in favIds, photos, here)
+
         }
+
+
+
+
 
     suspend fun setFavourite(listingId: Int, favourite: Boolean) {
         if (favourite) favouriteDao.add(FavouriteEntity(listingId))
@@ -75,9 +78,13 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
 }
 
 // Converts a database row into what the screen shows
-private fun ListingEntity.toListing(favourite: Boolean, photos: List<PhotoEntity>): RoomListing {
+private fun ListingEntity.toListing(
+    favourite: Boolean,
+    photos: List<PhotoEntity>,
+    here : UserLocation?
+    ): RoomListing {
     val result = FloatArray(1)
-    Location.distanceBetween(DEFAULT_LAT, DEFAULT_LNG, latitude, longitude, result)
+    Location.distanceBetween(here?.latitude?: DEFAULT_LAT, here?.longitude ?: DEFAULT_LNG, latitude, longitude, result)
     return RoomListing(
         id = id,
         price = price,

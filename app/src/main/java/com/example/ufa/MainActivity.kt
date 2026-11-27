@@ -3,8 +3,10 @@ package com.example.ufa
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -14,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat.startActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,11 +24,14 @@ import kotlinx.coroutines.launch
 import com.example.ufa.data.UfaRepository
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ufa.data.LocationTracker
 import com.example.ufa.ui.components.ComingSoon
 import com.example.ufa.ui.components.UfaBottomBar
 import com.example.ufa.ui.components.UfaTab
 import com.example.ufa.ui.theme.UfaTheme
 import kotlinx.coroutines.launch
+import android.Manifest
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +59,31 @@ class MainActivity : ComponentActivity() {
 fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit) {
     // Which tab is open. rememberSaveable keeps it when the phone rotates.
 
+    val context = LocalContext.current
+    val here by LocationTracker.location.collectAsStateWithLifecycle()
+
+// Runtime permission: Android shows the "Allow location?" dialog
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        if (results.values.any { it }) LocationTracker.refresh(context)
+    }
+
+// Runs once when the screen opens
+    LaunchedEffect(Unit) {
+        if (LocationTracker.hasPermission(context)) {
+            LocationTracker.refresh(context)
+        } else {
+            permissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
+
+    val locationLabel = here?.label
+        ?: if (LocationTracker.hasPermission(context)) "Finding your location…"
+        else "Griffith College · location off"
+
 
     var selectedTab by rememberSaveable { mutableStateOf(UfaTab.HOME) }
 
@@ -79,7 +110,7 @@ fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit) {
             UfaTab.HOME -> {
                 val homeViewModel: HomeViewModel = viewModel()
                 val rooms by homeViewModel.rooms.collectAsStateWithLifecycle()
-                HomeScreen(rooms = rooms, onRoomClick, onFavouriteClick = homeViewModel::toggleFavourite, modifier = contentModifier)
+                HomeScreen(rooms = rooms, locationLabel= locationLabel, onRoomClick = onRoomClick, onFavouriteClick = homeViewModel::toggleFavourite, modifier = contentModifier)
             }
             UfaTab.FAVOURITES -> ComingSoon("Favourites", contentModifier)
             UfaTab.MY_ROOMS -> ComingSoon("My rooms", contentModifier)
