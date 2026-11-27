@@ -1,0 +1,88 @@
+package com.example.ufa
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.example.ufa.ui.theme.UfaTheme
+
+class RoomDetailsActivity : ComponentActivity() {
+
+    companion object {
+        // The "label" used to put/get the room ID in the Intent
+        const val EXTRA_ROOM_ID = "room_id"
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        // 1. Read the ID that Home put into the explicit Intent
+        val roomId = intent.getIntExtra(EXTRA_ROOM_ID, -1)
+        val room = sampleListings.find { it.id == roomId }
+        if (room == null) {
+            Toast.makeText(this, "Room not found", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
+        setContent {
+            UfaTheme {
+                RoomDetailsScreen(
+                    room = room,
+                    onBack = { finish() },
+                    onWhatsApp = { openWhatsApp(room) },
+                    onEmail = { openEmail(room) },
+                    onDirections = { openDirections(room) }
+                )
+            }
+        }
+    }
+
+    private fun messageFor(room: RoomListing) =
+        "Hi ${room.hostName}, I saw your room \"${room.title}\" on UFA. Is it still available?"
+
+    // IMPLICIT Intent: "view this link". wa.me opens WhatsApp, or the browser if WhatsApp isn't installed
+    private fun openWhatsApp(room: RoomListing) {
+        val uri = Uri.parse("https://wa.me/${room.hostPhone}?text=${Uri.encode(messageFor(room))}")
+        safeStart(Intent(Intent.ACTION_VIEW, uri), "No app found to open WhatsApp")
+    }
+
+    // IMPLICIT Intent: "send an email". Android shows the email apps
+    private fun openEmail(room: RoomListing) {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${room.hostEmail}")).apply {
+            putExtra(Intent.EXTRA_SUBJECT, "UFA – ${room.title}")
+            putExtra(Intent.EXTRA_TEXT, messageFor(room))
+        }
+        safeStart(intent, "No email app installed")
+    }
+
+    // IMPLICIT Intent: walking directions in Google Maps, or the website if the app is missing
+    private fun openDirections(room: RoomListing) {
+        val maps = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("google.navigation:q=${room.latitude},${room.longitude}&mode=w")
+        ).setPackage("com.google.android.apps.maps")
+        try {
+            startActivity(maps)
+        } catch (e: ActivityNotFoundException) {
+            val web = Uri.parse(
+                "https://www.google.com/maps/dir/?api=1&destination=${room.latitude},${room.longitude}&travelmode=walking"
+            )
+            safeStart(Intent(Intent.ACTION_VIEW, web), "No app found to show directions")
+        }
+    }
+
+    // If no app can handle the Intent, show a message instead of crashing
+    private fun safeStart(intent: Intent, errorMessage: String) {
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, errorMessage, Toast.LENGTH_SHORT).show()
+        }
+    }
+}

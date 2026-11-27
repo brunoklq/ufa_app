@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.core.content.ContextCompat.startActivity
 import com.example.ufa.ui.components.ComingSoon
 import com.example.ufa.ui.components.UfaBottomBar
 import com.example.ufa.ui.components.UfaTab
@@ -28,7 +29,12 @@ class MainActivity : ComponentActivity() {
             UfaTheme {
                 MainScreen(
                     // Explicit Intent: we name the exact Activity to open
-                    onPostRoom = { startActivity(Intent(this, PostRoomActivity::class.java)) }
+                    onPostRoom = { startActivity(Intent(this, PostRoomActivity::class.java)) },
+
+                    onRoomClick = {room -> val intent = Intent(this, RoomDetailsActivity::class.java)
+                    intent.putExtra(RoomDetailsActivity.EXTRA_ROOM_ID,room.id)
+                    startActivity(intent)
+                    }
                 )
             }
         }
@@ -36,8 +42,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainScreen(onPostRoom: () -> Unit) {
+fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit) {
     // Which tab is open. rememberSaveable keeps it when the phone rotates.
+
+
     var selectedTab by rememberSaveable { mutableStateOf(UfaTab.HOME) }
 
     Scaffold(
@@ -59,7 +67,7 @@ fun MainScreen(onPostRoom: () -> Unit) {
         // innerPadding = space taken by the status bar and the bottom bar
         val contentModifier = Modifier.padding(innerPadding)
         when (selectedTab) {
-            UfaTab.HOME -> HomeScreen(onRoomClick = { /* Step 6 */ }, modifier = contentModifier)
+            UfaTab.HOME -> HomeScreen(onRoomClick = onRoomClick, modifier = contentModifier)
             UfaTab.FAVOURITES -> ComingSoon("Favourites", contentModifier)
             UfaTab.MY_ROOMS -> ComingSoon("My rooms", contentModifier)
             UfaTab.PROFILE -> ComingSoon("Profile", contentModifier)
