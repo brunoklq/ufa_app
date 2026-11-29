@@ -13,10 +13,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ufa.data.UserEntity
+import com.example.ufa.sensors.ComfortPrefs
 import com.example.ufa.ui.theme.UfaPrimarySoft
+import kotlin.math.roundToInt
 
 @Composable
-fun ProfileScreen(user: UserEntity?, onLogout: () -> Unit, modifier: Modifier = Modifier) {
+fun ProfileScreen(user: UserEntity?, comfortEnabled: Boolean, onComfortChange: (Boolean) -> Unit, onLogout: () -> Unit, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
@@ -49,6 +51,38 @@ fun ProfileScreen(user: UserEntity?, onLogout: () -> Unit, modifier: Modifier = 
                 Text(user?.phone?.ifBlank { "—" } ?: "—")
             }
         }
+
+
+// Comfort mode (light + proximity sensors)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Comfort mode", fontWeight = FontWeight.Medium)
+                    Text(
+                        "Adjusts brightness to the room's light and blocks touches when the phone is in a pocket",
+                        fontSize = 12.sp, color = muted
+                    )
+                    val lux = ComfortPrefs.lux
+                    val brightness = ComfortPrefs.brightness
+                    if (comfortEnabled && lux != null && brightness != null) {
+                        Text(
+                            "Light: ${lux.roundToInt()} lux · Brightness ${(brightness * 100).roundToInt()}%",
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Switch(checked = comfortEnabled, onCheckedChange = onComfortChange)
+            }
+        }
+
 
         Spacer(Modifier.weight(1f))
         OutlinedButton(

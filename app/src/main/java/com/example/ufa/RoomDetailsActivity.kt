@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-
+import com.example.ufa.sensors.ComfortModeHost
 
 
 class RoomDetailsActivity : ComponentActivity() {
@@ -66,23 +66,25 @@ class RoomDetailsActivity : ComponentActivity() {
 
         setContent {
             UfaTheme {
-                val room by viewModel.room.collectAsStateWithLifecycle()
-                val current = room
+                ComfortModeHost {
+                    val room by viewModel.room.collectAsStateWithLifecycle()
+                    val current = room
 
-                if (current == null) {
-                    // While the database loads the room
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                    if (current == null) {
+                        // While the database loads the room
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    } else {
+                        RoomDetailsScreen(
+                            room = current,
+                            onBack = { finish() },
+                            onFavouriteClick = viewModel::toggleFavourite,
+                            onWhatsApp = { openWhatsApp(current) },
+                            onEmail = { openEmail(current) },
+                            onDirections = { openDirections(current) }
+                        )
                     }
-                } else {
-                    RoomDetailsScreen(
-                        room = current,
-                        onBack = { finish() },
-                        onFavouriteClick = viewModel::toggleFavourite,
-                        onWhatsApp = { openWhatsApp(current) },
-                        onEmail = { openEmail(current) },
-                        onDirections = { openDirections(current) }
-                    )
                 }
             }
         }

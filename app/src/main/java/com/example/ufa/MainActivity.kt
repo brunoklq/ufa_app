@@ -32,6 +32,8 @@ import com.example.ufa.ui.components.UfaTab
 import com.example.ufa.ui.theme.UfaTheme
 import kotlinx.coroutines.launch
 import android.Manifest
+import com.example.ufa.sensors.ComfortModeHost
+import com.example.ufa.sensors.ComfortPrefs
 
 
 class MainActivity : ComponentActivity() {
@@ -42,27 +44,33 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             UfaTheme {
-                MainScreen(
-                    // Explicit Intent: we name the exact Activity to open
-                    onPostRoom = { startActivity(Intent(this, PostRoomActivity::class.java)) },
+                ComfortModeHost {
+                    MainScreen(
+                        // Explicit Intent: we name the exact Activity to open
+                        onPostRoom = { startActivity(Intent(this, PostRoomActivity::class.java)) },
 
-                    onRoomClick = {room -> val intent = Intent(this, RoomDetailsActivity::class.java)
-                    intent.putExtra(RoomDetailsActivity.EXTRA_ROOM_ID,room.id)
-                    startActivity(intent)
-                    },
-                    onLogout = {
-                        Session(this).userId = null
-                        val intent = Intent(this, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        startActivity(intent)
-                    },
+                        onRoomClick = { room ->
+                            val intent = Intent(this, RoomDetailsActivity::class.java)
+                            intent.putExtra(RoomDetailsActivity.EXTRA_ROOM_ID, room.id)
+                            startActivity(intent)
+                        },
+                        onLogout = {
+                            Session(this).userId = null
+                            val intent = Intent(
+                                this,
+                                LoginActivity::class.java
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            startActivity(intent)
+                        },
 
-                    onEditRoom = { room ->
-                        // Explicit Intent + data: open Post a room in EDIT mode for this room
-                        val intent = Intent(this, PostRoomActivity::class.java)
-                        intent.putExtra(PostRoomActivity.EXTRA_LISTING_ID, room.id)
-                        startActivity(intent)
-                    },
-                )
+                        onEditRoom = { room ->
+                            // Explicit Intent + data: open Post a room in EDIT mode for this room
+                            val intent = Intent(this, PostRoomActivity::class.java)
+                            intent.putExtra(PostRoomActivity.EXTRA_LISTING_ID, room.id)
+                            startActivity(intent)
+                        },
+                    )
+                }
             }
         }
     }
@@ -150,7 +158,13 @@ fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit, onEdi
             }
             UfaTab.PROFILE -> {
                 val profileViewModel: ProfileViewModel = viewModel()
-                ProfileScreen(user = profileViewModel.user, onLogout = onLogout, modifier = contentModifier)
+                ProfileScreen(
+                    user = profileViewModel.user,
+                    comfortEnabled = ComfortPrefs.enabled,
+                    onComfortChange = { ComfortPrefs.setEnabled(context, it) },
+                    onLogout = onLogout,
+                    modifier = contentModifier
+                )
             }
         }
     }
