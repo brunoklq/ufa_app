@@ -9,8 +9,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.example.ufa.data.LocationTracker
 import com.example.ufa.data.PhotoStorage
 import com.example.ufa.ui.theme.UfaTheme
@@ -18,16 +21,17 @@ import java.io.File
 
 class PostRoomActivity : ComponentActivity() {
 
-    private val viewModel: PostRoomViewModel by viewModels()
-
     companion object {
+        // Key used to open this screen in EDIT mode (from My rooms)
         const val EXTRA_LISTING_ID = "listing_id"
     }
+
+    private val viewModel: PostRoomViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        LocationTracker.refresh(this)
+        LocationTracker.refresh(this)   // fresh GPS position when posting
 
         setContent {
             UfaTheme {
@@ -45,11 +49,13 @@ class PostRoomActivity : ComponentActivity() {
                     pendingPath = null
                 }
 
-                // Close the screen after publishing
+                // Close the screen only AFTER the room was really saved
                 LaunchedEffect(viewModel.published) {
-                    val message = if (viewModel.isEditing) "Changes saved" else "Room published!"
-                    Toast.makeText(this@PostRoomActivity, message, Toast.LENGTH_SHORT).show()
-                    finish()
+                    if (viewModel.published) {
+                        val message = if (viewModel.isEditing) "Changes saved" else "Room published!"
+                        Toast.makeText(this@PostRoomActivity, message, Toast.LENGTH_SHORT).show()
+                        finish()
+                    }
                 }
 
                 PostRoomScreen(
