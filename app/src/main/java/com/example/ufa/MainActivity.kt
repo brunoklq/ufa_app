@@ -118,7 +118,16 @@ fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit, onLog
                 val rooms by homeViewModel.rooms.collectAsStateWithLifecycle()
                 HomeScreen(rooms = rooms, locationLabel= locationLabel, onRoomClick = onRoomClick, onFavouriteClick = homeViewModel::toggleFavourite, modifier = contentModifier)
             }
-            UfaTab.FAVOURITES -> ComingSoon("Favourites", contentModifier)
+            UfaTab.FAVOURITES -> {
+                val favouritesViewModel: FavouritesViewModel = viewModel()
+                val favourites by favouritesViewModel.rooms.collectAsStateWithLifecycle()
+                FavouritesScreen(
+                    rooms = favourites,
+                    onRoomClick = onRoomClick,          // same explicit Intent as Home → Room details
+                    onRemove = favouritesViewModel::remove,
+                    modifier = contentModifier
+                )
+            }
             UfaTab.MY_ROOMS -> ComingSoon("My rooms", contentModifier)
             UfaTab.PROFILE -> {
                 val profileViewModel: ProfileViewModel = viewModel()

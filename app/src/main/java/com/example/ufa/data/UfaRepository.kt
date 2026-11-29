@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlin.collections.map
 import kotlin.math.roundToInt
-
+import kotlinx.coroutines.flow.map
 // Until GPS arrives (Step 9), distances are measured from Griffith College
 const val DEFAULT_LAT = 53.3310
 const val DEFAULT_LNG = -6.2790
@@ -26,16 +26,23 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
     private val userDao = db.userDao()
 
 // All available rooms, measured from the user and sorted by distance
-    val availableListings: Flow<List<RoomListing>> =
+    val availableListings:  Flow<List<RoomListing>> =
         combine(
             listingDao.observeAvailable(),
             favouriteDao.observeIds(),
             photoDao.observeAll(),
             LocationTracker.location
-        ) { listings, favIds, photos, here ->
+        )
+
+
+        { listings, favIds, photos, here ->
             val photosByListing = photos.groupBy { it.listingId }
             listings.map { it.toListing(it.id in favIds, photosByListing[it.id].orEmpty(), here) }.sortedBy { it.distanceKm }// nearest first
         }
+    // Rooms the user saved with ♥ (same data as Home, just filtered)
+    val favouriteListings: Flow<List<RoomListing>> =
+        availableListings.map { rooms -> rooms.filter { it.favourite } }
+
     fun listing(id: Int): Flow<RoomListing?> =
         combine(
             listingDao.observeById(id),
