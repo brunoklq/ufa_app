@@ -82,7 +82,13 @@ class RoomDetailsActivity : ComponentActivity() {
                             onFavouriteClick = viewModel::toggleFavourite,
                             onWhatsApp = { openWhatsApp(current) },
                             onEmail = { openEmail(current) },
-                            onDirections = { openDirections(current) }
+                            onDirections = { openDirections(current) },
+                            onWalk = {
+                                // Explicit Intent + data: open the walking guide for THIS room
+                                val intent = Intent(this@RoomDetailsActivity, WalkToRoomActivity::class.java)
+                                intent.putExtra(EXTRA_ROOM_ID, current.id)
+                                startActivity(intent)
+                            }
                         )
                     }
                 }

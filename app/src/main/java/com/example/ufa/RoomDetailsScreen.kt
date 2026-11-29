@@ -40,7 +40,8 @@ fun RoomDetailsScreen(
     onFavouriteClick: () -> Unit,
     onWhatsApp: () -> Unit,
     onEmail: () -> Unit,
-    onDirections: () -> Unit
+    onDirections: () -> Unit,
+    onWalk: () -> Unit
 ) {
     var selectedFilter by remember { mutableStateOf("All") }
     var showContactDialog by remember { mutableStateOf(false) }
@@ -169,6 +170,15 @@ fun RoomDetailsScreen(
                             fontSize = 13.sp, color = muted
                         )
                     }
+                    OutlinedButton(
+                        onClick = onWalk,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_navigation), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Walk to this room")
+                    }
                 }
 
                 HorizontalDivider(color = UfaBorder)
@@ -262,5 +272,5 @@ private fun PhotoTag(text: String, modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 fun RoomDetailsPreview() {
-    UfaTheme { RoomDetailsScreen(sampleListings.first(), {}, {}, {}, {}, {}) }
+    UfaTheme { RoomDetailsScreen(sampleListings.first(), {}, {}, {}, {}, {}, {}) }
 }
