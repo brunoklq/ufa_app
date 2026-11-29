@@ -56,6 +56,9 @@ interface PhotoDao {
 interface UserDao {
     @Insert suspend fun insert(user: UserEntity): Long   // fails if the email already exists
 
+    @Query("SELECT * FROM users WHERE id = :id")
+    suspend fun findById(id: Int): UserEntity?
+
     @Query("SELECT * FROM users WHERE email = :email LIMIT 1")
     suspend fun findByEmail(email: String): UserEntity?
 }

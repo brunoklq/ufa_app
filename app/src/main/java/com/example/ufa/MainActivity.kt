@@ -2,6 +2,7 @@ package com.example.ufa
 
 import android.content.Intent
 import android.os.Bundle
+import com.example.ufa.data.Session
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -48,6 +49,11 @@ class MainActivity : ComponentActivity() {
                     onRoomClick = {room -> val intent = Intent(this, RoomDetailsActivity::class.java)
                     intent.putExtra(RoomDetailsActivity.EXTRA_ROOM_ID,room.id)
                     startActivity(intent)
+                    },
+                    onLogout = {
+                        Session(this).userId = null
+                        val intent = Intent(this, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        startActivity(intent)
                     }
                 )
             }
@@ -56,7 +62,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit) {
+fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit, onLogout: () -> Unit) {
     // Which tab is open. rememberSaveable keeps it when the phone rotates.
 
     val context = LocalContext.current
@@ -114,7 +120,10 @@ fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit) {
             }
             UfaTab.FAVOURITES -> ComingSoon("Favourites", contentModifier)
             UfaTab.MY_ROOMS -> ComingSoon("My rooms", contentModifier)
-            UfaTab.PROFILE -> ComingSoon("Profile", contentModifier)
+            UfaTab.PROFILE -> {
+                val profileViewModel: ProfileViewModel = viewModel()
+                ProfileScreen(user = profileViewModel.user, onLogout = onLogout, modifier = contentModifier)
+            }
         }
     }
 }

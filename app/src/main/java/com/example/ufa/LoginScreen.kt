@@ -1,5 +1,7 @@
 package com.example.ufa
 
+import android.R.attr.onClick
+import android.R.attr.password
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,10 +42,17 @@ import com.example.ufa.ui.components.UfaTextField
 import com.example.ufa.ui.theme.UfaTheme
 
 @Composable
-fun LoginScreen(onLoginClick: () -> Unit, onSignUpClick: () -> Unit) {
+/*fun LoginScreen(onLoginClick: () -> Unit, onSignUpClick: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+*/
 
+fun LoginScreen(onLoginClick: (email: String, password: String) -> Unit,
+                onSignUpClick: () -> Unit,
+                error: String? = null) {
+
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -98,7 +107,9 @@ fun LoginScreen(onLoginClick: () -> Unit, onSignUpClick: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         )
 
-        UfaPrimaryButton(text = stringResource(R.string.log_in), onClick = onLoginClick)
+        error?.let {Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)}
+
+        UfaPrimaryButton(text = stringResource(R.string.log_in), onClick = {onLoginClick(email, password)})
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
@@ -125,5 +136,5 @@ fun LoginScreen(onLoginClick: () -> Unit, onSignUpClick: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 fun LoginScreenPreview() {
-    UfaTheme { LoginScreen(onLoginClick = { }, onSignUpClick = { }) }
+    UfaTheme { LoginScreen(onLoginClick = { _, _  ->}, onSignUpClick = { }) }
 }

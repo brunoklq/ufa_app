@@ -29,8 +29,9 @@ import com.example.ufa.ui.theme.UfaTheme
 @Composable
 fun RegisterScreen(
     onBackClick: () -> Unit,
-    onRegisterClick: () -> Unit,
-    onLoginClick: () -> Unit
+    onRegisterClick: (name: String, email: String, phone: String, password: String, isLandlord: Boolean, accepted: Boolean) -> Unit,
+    onLoginClick: () -> Unit,
+    error: String? = null
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -79,7 +80,17 @@ fun RegisterScreen(
             Text(stringResource(R.string.terms), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        UfaPrimaryButton(text = stringResource(R.string.create_account), onClick = onRegisterClick)
+        //UfaPrimaryButton(text = stringResource(R.string.create_account), onClick = onRegisterClick)
+
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        }
+
+        UfaPrimaryButton(
+            text = stringResource(R.string.create_account),
+            onClick = {onRegisterClick(name,email,phone,password, !isStudent, accepted)}
+        )
+
 
         Spacer(Modifier.height(16.dp))
 
@@ -117,5 +128,5 @@ private fun RoleOption(text: String, selected: Boolean, modifier: Modifier, onCl
 @Preview(showBackground = true)
 @Composable
 fun RegisterScreenPreview() {
-    UfaTheme { RegisterScreen({ }, { }, { }) }
+    UfaTheme { RegisterScreen({ }, { _, _, _, _, _, _ -> }, { }) }
 }

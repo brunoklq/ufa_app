@@ -23,6 +23,8 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
 
     private val photoDao = db.photoDao()
 
+    private val userDao = db.userDao()
+
 // All available rooms, measured from the user and sorted by distance
     val availableListings: Flow<List<RoomListing>> =
         combine(
@@ -44,6 +46,26 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
 
         }
 
+
+    // Returns the new user, or null if the email is already used
+    suspend fun register(name: String, email: String, phone: String, password: String, isLandlord: Boolean): UserEntity? {
+        if (userDao.findByEmail(email) != null) return null
+        val user = UserEntity(
+            name = name,
+            email = email,
+            phone = phone,
+            passwordHash = PasswordHasher.hash(password),
+            isLandlord = isLandlord
+        )
+        val newId = userDao.insert(user).toInt()
+        return user.copy(id = newId)
+    }
+
+    // Returns the user if email + password match, otherwise null
+    suspend fun login(email: String, password: String): UserEntity? =
+        userDao.findByEmail(email)?.takeIf { PasswordHasher.verify(password, it.passwordHash) }
+
+    suspend fun user(id: Int): UserEntity? = userDao.findById(id)
 
 
 

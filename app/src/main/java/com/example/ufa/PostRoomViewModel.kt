@@ -14,6 +14,7 @@ import com.example.ufa.data.LocationTracker
 import com.example.ufa.data.PhotoEntity
 import com.example.ufa.data.UfaRepository
 import kotlinx.coroutines.launch
+import  com.example.ufa.data.Session
 import java.io.File
 
 val ROOM_TYPES = listOf("Bedroom", "Kitchen", "Bathroom", "Living room")
@@ -24,6 +25,17 @@ data class PhotoDraft(val filePath: String, val roomType: String = "Bedroom")
 class PostRoomViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = UfaRepository.getInstance(application)
+
+    private val session = Session(application)
+
+    init {
+        viewModelScope.launch {
+            val user = session.userId?.let { repository.user(it) } ?: return@launch
+            if (hostName.isBlank()) hostName = user.name
+            if(hostPhone.isBlank()) hostPhone = user.phone
+            if(hostEmail.isBlank()) hostEmail = user.email
+        }
+    }
 
     // ---- Form state (survives rotation because it lives in the ViewModel) ----
     val photos = mutableStateListOf<PhotoDraft>()
@@ -80,7 +92,8 @@ class PostRoomViewModel(application: Application) : AndroidViewModel(application
                 longitude = here?.longitude?: DEFAULT_LNG,
                 hostName = hostName.trim(),
                 hostPhone = hostPhone.filter { it.isDigit() },  // "+353 87…" → "35387…"
-                hostEmail = hostEmail.trim()
+                hostEmail = hostEmail.trim(),
+                ownerId = session.userId
             )
             val photoRows = photos.map { PhotoEntity(listingId = 0, filePath = it.filePath, roomType = it.roomType) }
             repository.postListing(listing, photoRows)
