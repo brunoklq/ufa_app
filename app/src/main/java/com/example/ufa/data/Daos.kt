@@ -12,6 +12,12 @@ interface ListingDao {
     @Query("SELECT * FROM listings WHERE id = :id")
     fun observeById(id: Int): Flow<ListingEntity?>
 
+
+    @Query("SELECT * FROM listings WHERE id = :id")
+    suspend fun findById(id: Int): ListingEntity?
+
+    @Query("DELETE FROM listings WHERE id = :id")
+    suspend fun deleteById(id: Int)
     @Query("SELECT * FROM listings WHERE ownerId = :ownerId ORDER BY createdAt DESC")
     fun observeByOwner(ownerId: Int): Flow<List<ListingEntity>>
 
@@ -48,8 +54,15 @@ interface PhotoDao {
     @Query("SELECT * FROM photos ORDER BY id")
     fun observeAll(): Flow<List<PhotoEntity>>
 
+    @Query("SELECT * FROM photos WHERE listingId = :listingId ORDER BY id")
+    suspend fun listForListing(listingId: Int): List<PhotoEntity>
+
+    @Query("DELETE FROM photos WHERE listingId = :listingId")
+    suspend fun deleteForListing(listingId: Int)
+
     @Insert suspend fun insert(photo: PhotoEntity)
     @Delete suspend fun delete(photo: PhotoEntity)
+
 }
 
 @Dao

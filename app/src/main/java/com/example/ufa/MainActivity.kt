@@ -54,7 +54,14 @@ class MainActivity : ComponentActivity() {
                         Session(this).userId = null
                         val intent = Intent(this, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                         startActivity(intent)
-                    }
+                    },
+
+                    onEditRoom = { room ->
+                        // Explicit Intent + data: open Post a room in EDIT mode for this room
+                        val intent = Intent(this, PostRoomActivity::class.java)
+                        intent.putExtra(PostRoomActivity.EXTRA_LISTING_ID, room.id)
+                        startActivity(intent)
+                    },
                 )
             }
         }
@@ -62,7 +69,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit, onLogout: () -> Unit) {
+fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit, onEditRoom: (RoomListing) -> Unit, onLogout: () -> Unit) {
     // Which tab is open. rememberSaveable keeps it when the phone rotates.
 
     val context = LocalContext.current
@@ -128,7 +135,19 @@ fun MainScreen(onPostRoom: () -> Unit, onRoomClick: (RoomListing) -> Unit, onLog
                     modifier = contentModifier
                 )
             }
-            UfaTab.MY_ROOMS -> ComingSoon("My rooms", contentModifier)
+            UfaTab.MY_ROOMS -> {
+                val myRoomsViewModel: MyRoomsViewModel = viewModel()
+                val myRooms by myRoomsViewModel.rooms.collectAsStateWithLifecycle()
+                MyRoomsScreen(
+                    rooms = myRooms,
+                    onRoomClick = onRoomClick,
+                    onEdit = onEditRoom,
+                    onToggleRented = myRoomsViewModel::toggleRented,
+                    onDelete = myRoomsViewModel::delete,
+                    onPostRoom = onPostRoom,
+                    modifier = contentModifier
+                )
+            }
             UfaTab.PROFILE -> {
                 val profileViewModel: ProfileViewModel = viewModel()
                 ProfileScreen(user = profileViewModel.user, onLogout = onLogout, modifier = contentModifier)

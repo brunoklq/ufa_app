@@ -44,7 +44,7 @@ fun PostRoomScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Post a room", fontWeight = FontWeight.Bold) },
+                title = { Text(if (viewModel.isEditing) "Edit room" else "Post a room", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
@@ -65,7 +65,13 @@ fun PostRoomScreen(
                         enabled = !viewModel.isSaving,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text(if (viewModel.isSaving) "Publishing…" else "Publish") }
+                    ) { Text(
+                        when {
+                            viewModel.isSaving -> "Saving…"
+                            viewModel.isEditing -> "Save changes"
+                            else -> "Publish"
+                        }
+                    )}
                 }
             }
         }
@@ -155,7 +161,12 @@ fun PostRoomScreen(
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(painterResource(R.drawable.ic_pin), null, tint = muted, modifier = Modifier.size(16.dp))
-                Text(here?.let{"Location: ${it.label} (your current position)"} ?: "Location: Griffith College(turn on location to use GPS)", fontSize = 12.sp, color = muted)
+                Text(
+                    if (viewModel.isEditing) "Location: stays where the room was posted"
+                    else here?.let { "Location: ${it.label} (your current position)" }
+                        ?: "Location: Griffith College (turn on location to use GPS)",
+                    fontSize = 12.sp, color = muted
+                )
             }
         }
     }

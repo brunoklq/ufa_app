@@ -15,12 +15,14 @@ data class RoomListing(
     val hostEmail: String = "maria@example.com",
     val latitude: Double = 53.3302,
     val longitude: Double = -6.2780,
-    val photos: List<RoomPhoto> = emptyList()
+    val photos: List<RoomPhoto> = emptyList(),
+    val status: String = "available"
 )
 
 //show the first photo
 {
     val coverPhoto: String? get() = photos.firstOrNull()?.filePath
+    val isRented: Boolean get() = status == "rented"
 }
 
 data class RoomPhoto(val filePath: String, val roomType: String)

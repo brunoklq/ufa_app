@@ -5,11 +5,15 @@ import android.location.Location
 import androidx.room.withTransaction
 import com.example.ufa.RoomListing
 import com.example.ufa.RoomPhoto
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlin.collections.map
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.io.File
+
 // Until GPS arrives (Step 9), distances are measured from Griffith College
 const val DEFAULT_LAT = 53.3310
 const val DEFAULT_LNG = -6.2790
@@ -67,6 +71,44 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
         val newId = userDao.insert(user).toInt()
         return user.copy(id = newId)
     }
+
+    // READ: rooms posted by one user (available AND rented)
+    fun myListings(ownerId: Int): Flow<List<RoomListing>> =
+        combine(
+            listingDao.observeByOwner(ownerId),
+            favouriteDao.observeIds(),
+            photoDao.observeAll(),
+            LocationTracker.location
+        ) { listings, favIds, photos, here ->
+            val photosByListing = photos.groupBy { it.listingId }
+            listings.map { it.toListing(it.id in favIds, photosByListing[it.id].orEmpty(), here) }
+        }
+
+    // For the edit form
+    suspend fun listingEntity(id: Int): ListingEntity? = listingDao.findById(id)
+    suspend fun photosFor(id: Int): List<PhotoEntity> = photoDao.listForListing(id)
+
+    // UPDATE: new details + replace the photo list, all or nothing
+    suspend fun updateListing(listing: ListingEntity, photos: List<PhotoEntity>) {
+        db.withTransaction {
+            listingDao.update(listing)
+            photoDao.deleteForListing(listing.id)
+            photos.forEach { photoDao.insert(it.copy(id = 0, listingId = listing.id)) }
+        }
+    }
+
+    // UPDATE: mark as rented / available
+    suspend fun setRented(id: Int, rented: Boolean) {
+        listingDao.setStatus(id, if (rented) "rented" else "available")
+    }
+
+    // DELETE: the room, its photo rows (cascade) and its photo files
+    suspend fun deleteListing(id: Int) {
+        val paths = photoDao.listForListing(id).map { it.filePath }
+        listingDao.deleteById(id)
+        withContext(Dispatchers.IO) { paths.forEach { File(it).delete() } }
+    }
+
 
     // Returns the user if email + password match, otherwise null
     suspend fun login(email: String, password: String): UserEntity? =
@@ -128,6 +170,7 @@ private fun ListingEntity.toListing(
         hostEmail = hostEmail,
         latitude = latitude,
         longitude = longitude,
-        photos = photos.map { RoomPhoto(it.filePath, it.roomType)}
+        photos = photos.map { RoomPhoto(it.filePath, it.roomType)},
+        status = status
     )
 }

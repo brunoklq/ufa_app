@@ -20,6 +20,10 @@ class PostRoomActivity : ComponentActivity() {
 
     private val viewModel: PostRoomViewModel by viewModels()
 
+    companion object {
+        const val EXTRA_LISTING_ID = "listing_id"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -43,10 +47,9 @@ class PostRoomActivity : ComponentActivity() {
 
                 // Close the screen after publishing
                 LaunchedEffect(viewModel.published) {
-                    if (viewModel.published) {
-                        Toast.makeText(this@PostRoomActivity, "Room published!", Toast.LENGTH_SHORT).show()
-                        finish()
-                    }
+                    val message = if (viewModel.isEditing) "Changes saved" else "Room published!"
+                    Toast.makeText(this@PostRoomActivity, message, Toast.LENGTH_SHORT).show()
+                    finish()
                 }
 
                 PostRoomScreen(

@@ -6,38 +6,39 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.ufa.data.DEFAULT_LAT
 import com.example.ufa.data.DEFAULT_LNG
 import com.example.ufa.data.ListingEntity
 import com.example.ufa.data.LocationTracker
 import com.example.ufa.data.PhotoEntity
+import com.example.ufa.data.Session
 import com.example.ufa.data.UfaRepository
 import kotlinx.coroutines.launch
-import  com.example.ufa.data.Session
 import java.io.File
 
 val ROOM_TYPES = listOf("Bedroom", "Kitchen", "Bathroom", "Living room")
 
-// A photo taken but not saved yet
+// A photo in the form (new, or already saved when editing)
 data class PhotoDraft(val filePath: String, val roomType: String = "Bedroom")
 
-class PostRoomViewModel(application: Application) : AndroidViewModel(application) {
+class PostRoomViewModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle
+) : AndroidViewModel(application) {
 
     private val repository = UfaRepository.getInstance(application)
-
     private val session = Session(application)
 
-    init {
-        viewModelScope.launch {
-            val user = session.userId?.let { repository.user(it) } ?: return@launch
-            if (hostName.isBlank()) hostName = user.name
-            if(hostPhone.isBlank()) hostPhone = user.phone
-            if(hostEmail.isBlank()) hostEmail = user.email
-        }
-    }
+    // If the Intent carries a listing ID, we are EDITING that room
+    private val editingId: Int? = savedStateHandle[PostRoomActivity.EXTRA_LISTING_ID]
+    val isEditing: Boolean = editingId != null
 
-    // ---- Form state (survives rotation because it lives in the ViewModel) ----
+    private var original: ListingEntity? = null
+    private val originalPaths = mutableSetOf<String>()   // photos already saved in the database
+
+    // ---- Form state ----
     val photos = mutableStateListOf<PhotoDraft>()
     var title by mutableStateOf("")
     var price by mutableStateOf("")
@@ -54,6 +55,35 @@ class PostRoomViewModel(application: Application) : AndroidViewModel(application
     var published by mutableStateOf(false)
         private set
 
+    init {
+        viewModelScope.launch {
+            if (editingId != null) loadForEdit(editingId) else prefillFromUser()
+        }
+    }
+
+    private suspend fun prefillFromUser() {
+        val user = session.userId?.let { repository.user(it) } ?: return
+        if (hostName.isBlank()) hostName = user.name
+        if (hostPhone.isBlank()) hostPhone = user.phone
+        if (hostEmail.isBlank()) hostEmail = user.email
+    }
+
+    private suspend fun loadForEdit(id: Int) {
+        val listing = repository.listingEntity(id) ?: return
+        original = listing
+        title = listing.title
+        price = listing.price.toString()
+        availableFrom = listing.availableFrom
+        description = listing.description
+        hostName = listing.hostName
+        hostPhone = listing.hostPhone
+        hostEmail = listing.hostEmail
+        repository.photosFor(id).forEach {
+            photos.add(PhotoDraft(it.filePath, it.roomType))
+            originalPaths.add(it.filePath)
+        }
+    }
+
     fun addPhoto(path: String) {
         photos.add(PhotoDraft(path))
     }
@@ -63,8 +93,9 @@ class PostRoomViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun removePhoto(index: Int) {
-        File(photos[index].filePath).delete()
-        photos.removeAt(index)
+        val photo = photos.removeAt(index)
+        // New photo → delete the file now. Saved photo → wait until the user saves (they may cancel)
+        if (photo.filePath !in originalPaths) File(photo.filePath).delete()
     }
 
     fun publish() {
@@ -81,29 +112,53 @@ class PostRoomViewModel(application: Application) : AndroidViewModel(application
 
         isSaving = true
         viewModelScope.launch {
-            val here = LocationTracker.location.value
-            val listing = ListingEntity(
-                title = title.trim(),
-                price = priceValue,
-                description = description.trim(),
-                roomType = photos.first().roomType,     // first photo = main type
-                availableFrom = availableFrom.ifBlank { "Now" },
-                latitude = here?.latitude?: DEFAULT_LAT,                 // real GPS in Step 9
-                longitude = here?.longitude?: DEFAULT_LNG,
-                hostName = hostName.trim(),
-                hostPhone = hostPhone.filter { it.isDigit() },  // "+353 87…" → "35387…"
-                hostEmail = hostEmail.trim(),
-                ownerId = session.userId
-            )
             val photoRows = photos.map { PhotoEntity(listingId = 0, filePath = it.filePath, roomType = it.roomType) }
-            repository.postListing(listing, photoRows)
+            val base = original
+
+            if (base != null) {
+                // ---- UPDATE: keep id, owner, location and date; change the details ----
+                val updated = base.copy(
+                    title = title.trim(),
+                    price = priceValue,
+                    description = description.trim(),
+                    roomType = photos.first().roomType,
+                    availableFrom = availableFrom.ifBlank { "Now" },
+                    hostName = hostName.trim(),
+                    hostPhone = hostPhone.filter { it.isDigit() },
+                    hostEmail = hostEmail.trim()
+                )
+                repository.updateListing(updated, photoRows)
+                // Saved photos the user removed → now we can delete their files
+                val kept = photos.map { it.filePath }.toSet()
+                (originalPaths - kept).forEach { File(it).delete() }
+            } else {
+                // ---- CREATE ----
+                val here = LocationTracker.location.value
+                val listing = ListingEntity(
+                    ownerId = session.userId,
+                    title = title.trim(),
+                    price = priceValue,
+                    description = description.trim(),
+                    roomType = photos.first().roomType,
+                    availableFrom = availableFrom.ifBlank { "Now" },
+                    latitude = here?.latitude ?: DEFAULT_LAT,
+                    longitude = here?.longitude ?: DEFAULT_LNG,
+                    hostName = hostName.trim(),
+                    hostPhone = hostPhone.filter { it.isDigit() },
+                    hostEmail = hostEmail.trim()
+                )
+                repository.postListing(listing, photoRows)
+            }
+
             isSaving = false
             published = true
         }
     }
 
-    // User left without publishing → delete the photo files so they don't waste space
+    // Left without saving → delete only the NEW photo files
     override fun onCleared() {
-        if (!published) photos.forEach { File(it.filePath).delete() }
+        if (!published) {
+            photos.filter { it.filePath !in originalPaths }.forEach { File(it.filePath).delete() }
+        }
     }
 }
