@@ -1,7 +1,5 @@
 package com.example.ufa
 
-import android.R.attr.onClick
-import android.R.attr.password
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +16,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,23 +35,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ufa.ui.components.UfaOutlineButton
 import com.example.ufa.ui.components.UfaPrimaryButton
 import com.example.ufa.ui.components.UfaTextField
 import com.example.ufa.ui.theme.UfaTheme
 
 @Composable
-/*fun LoginScreen(onLoginClick: () -> Unit, onSignUpClick: () -> Unit) {
+fun LoginScreen(
+    onLoginClick: (email: String, password: String) -> Unit,
+    onSignUpClick: () -> Unit,
+    error: String? = null
+) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-*/
+    var showForgot by remember { mutableStateOf(false) }   // "Forgot password?" dialog
 
-fun LoginScreen(onLoginClick: (email: String, password: String) -> Unit,
-                onSignUpClick: () -> Unit,
-                error: String? = null) {
-
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -87,7 +83,8 @@ fun LoginScreen(onLoginClick: (email: String, password: String) -> Unit,
             value = email,
             onValueChange = { email = it },
             placeholder = "you@griffith.ie",
-            iconRes = R.drawable.ic_mail
+            iconRes = R.drawable.ic_mail,
+            keyboardType = KeyboardType.Email
         )
         UfaTextField(
             label = stringResource(R.string.password),
@@ -96,28 +93,23 @@ fun LoginScreen(onLoginClick: (email: String, password: String) -> Unit,
             placeholder = "••••••••",
             iconRes = R.drawable.ic_lock,
             isPassword = true,
-            keyboardType = KeyboardType.Email
+            keyboardType = KeyboardType.Password
         )
 
+        // Forgot password -> opens a dialog
         Text(
             text = stringResource(R.string.forgot_password),
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.End,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showForgot = true }
         )
 
-        error?.let {Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)}
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
 
-        UfaPrimaryButton(text = stringResource(R.string.log_in), onClick = {onLoginClick(email, password)})
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
-            Text("or", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
-        }
-
-        UfaOutlineButton(text = stringResource(R.string.continue_google), onClick = { })
+        UfaPrimaryButton(text = stringResource(R.string.log_in), onClick = { onLoginClick(email, password) })
 
         Spacer(Modifier.height(24.dp))
 
@@ -131,10 +123,23 @@ fun LoginScreen(onLoginClick: (email: String, password: String) -> Unit,
             )
         }
     }
+
+    if (showForgot) {
+        AlertDialog(
+            onDismissRequest = { showForgot = false },
+            title = { Text("Forgot password?") },
+            text = {
+                Text("Your account is stored only on this phone, so the password can't be reset by email yet. Create a new account or contact support@ufa.ie.")
+            },
+            confirmButton = {
+                TextButton(onClick = { showForgot = false }) { Text("OK") }
+            }
+        )
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun LoginScreenPreview() {
-    UfaTheme { LoginScreen(onLoginClick = { _, _  ->}, onSignUpClick = { }) }
+    UfaTheme { LoginScreen(onLoginClick = { _, _ -> }, onSignUpClick = { }) }
 }
