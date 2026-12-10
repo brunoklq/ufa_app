@@ -16,7 +16,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.ufa.data.LocationTracker
-import com.example.ufa.ui.theme.UfaPrimarySoft
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +89,7 @@ fun PostRoomScreen(
                     .fillMaxWidth()
                     .height(120.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(UfaPrimarySoft)
+                    .background(MaterialTheme.colorScheme.primaryContainer)
                     .border(1.dp, primary, RoundedCornerShape(12.dp))
                     .clickable(onClick = onTakePhoto),
                 contentAlignment = Alignment.Center
@@ -99,12 +97,16 @@ fun PostRoomScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(painterResource(R.drawable.ic_camera), null, tint = primary, modifier = Modifier.size(32.dp))
                     Text("Take photo", color = primary, fontWeight = FontWeight.Medium)
-                    Text("One per room: bedroom, kitchen, bathroom…", fontSize = 12.sp, color = muted)
+                    Text("One per room. The room type is detected automatically", fontSize = 12.sp, color = muted)
                 }
             }
             if (viewModel.photos.isNotEmpty()) {
+                Text(
+                    "Tap a tag to change the room type if the detection is wrong.",
+                    fontSize = 12.sp, color = muted
+                )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemsIndexed(viewModel.photos) { index, photo ->
+                    itemsIndexed(viewModel.photos, key = { _, photo -> photo.filePath }) { index, photo ->
                         PhotoThumb(
                             photo = photo,
                             onTypeChange = { viewModel.setPhotoType(index, it) },
@@ -176,7 +178,8 @@ fun PostRoomScreen(
 @Composable
 private fun PhotoThumb(photo: PhotoDraft, onTypeChange: (String) -> Unit, onRemove: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
-    val tagBg = Color(0xA6111827)
+    val tagBg = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.65f)
+    val onTag = MaterialTheme.colorScheme.inverseOnSurface
 
     Box(Modifier.size(120.dp).clip(RoundedCornerShape(12.dp))) {
         AsyncImage(
@@ -190,16 +193,32 @@ private fun PhotoThumb(photo: PhotoDraft, onTypeChange: (String) -> Unit, onRemo
                 .align(Alignment.TopEnd).padding(6.dp).size(24.dp)
                 .clip(CircleShape).background(tagBg).clickable(onClick = onRemove),
             contentAlignment = Alignment.Center
-        ) { Text("✕", color = Color.White, fontSize = 12.sp) }
+        ) { Text("✕", color = onTag, fontSize = 12.sp) }
 
         Box(Modifier.align(Alignment.BottomStart).padding(6.dp)) {
-            Text(
-                "${photo.roomType} ▾", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
-                modifier = Modifier
-                    .background(tagBg, RoundedCornerShape(50))
-                    .clickable { menuOpen = true }
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            )
+            if (photo.isClassifying) {
+                // ML Kit is still working on this photo
+                Row(
+                    modifier = Modifier
+                        .background(tagBg, RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    CircularProgressIndicator(color = onTag, strokeWidth = 1.5.dp, modifier = Modifier.size(10.dp))
+                    Text("Detecting…", color = onTag, fontSize = 11.sp)
+                }
+            } else {
+                // ✨ = detected by ML Kit; no star = chosen by the user
+                Text(
+                    (if (photo.autoDetected) "✨ " else "") + "${photo.roomType} ▾",
+                    color = onTag, fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .background(tagBg, RoundedCornerShape(50))
+                        .clickable { menuOpen = true }
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 ROOM_TYPES.forEach { type ->
                     DropdownMenuItem(text = { Text(type) }, onClick = { onTypeChange(type); menuOpen = false })

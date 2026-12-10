@@ -13,6 +13,7 @@ import com.example.ufa.data.DEFAULT_LNG
 import com.example.ufa.data.ListingEntity
 import com.example.ufa.data.LocationTracker
 import com.example.ufa.data.PhotoEntity
+import com.example.ufa.data.RoomClassifier
 import com.example.ufa.data.Session
 import com.example.ufa.data.UfaRepository
 import kotlinx.coroutines.launch
@@ -21,7 +22,12 @@ import java.io.File
 val ROOM_TYPES = listOf("Bedroom", "Kitchen", "Bathroom", "Living room")
 
 // A photo in the form (new, or already saved when editing)
-data class PhotoDraft(val filePath: String, val roomType: String = "Bedroom")
+data class PhotoDraft(
+    val filePath: String,
+    val roomType: String = "Bedroom",
+    val isClassifying: Boolean = false,   // ML Kit is still analysing this photo
+    val autoDetected: Boolean = false     // true = type chosen by ML Kit, false = chosen by the user
+)
 
 class PostRoomViewModel(
     application: Application,
@@ -84,12 +90,25 @@ class PostRoomViewModel(
         }
     }
 
+    // New photo from the camera → show it straight away, then classify it with ML Kit
     fun addPhoto(path: String) {
-        photos.add(PhotoDraft(path))
+        photos.add(PhotoDraft(path, isClassifying = true))
+        viewModelScope.launch {
+            val detected = RoomClassifier.classify(getApplication(), path)
+            // Find the photo by path (the user may have removed other photos meanwhile)
+            val index = photos.indexOfFirst { it.filePath == path }
+            if (index == -1) return@launch   // photo was removed while ML Kit was working
+            photos[index] = photos[index].copy(
+                roomType = detected ?: photos[index].roomType,
+                isClassifying = false,
+                autoDetected = detected != null
+            )
+        }
     }
 
+    // The user changed the type by hand → this overrides ML Kit
     fun setPhotoType(index: Int, type: String) {
-        photos[index] = photos[index].copy(roomType = type)
+        photos[index] = photos[index].copy(roomType = type, autoDetected = false)
     }
 
     fun removePhoto(index: Int) {
@@ -102,6 +121,7 @@ class PostRoomViewModel(
         val priceValue = price.toIntOrNull()
         error = when {
             photos.isEmpty() -> "Add at least one photo"
+            photos.any { it.isClassifying } -> "Wait a moment, photos are still being analysed"
             title.isBlank() -> "Add a title"
             priceValue == null || priceValue <= 0 -> "Enter a valid price per week"
             hostName.isBlank() -> "Add your name"
