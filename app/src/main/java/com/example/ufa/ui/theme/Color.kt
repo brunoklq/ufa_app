@@ -11,3 +11,4 @@ val UfaText        = Color(0xFF111827)
 val UfaTextMuted   = Color(0xFF6B7280)
 val UfaBorder      = Color(0xFFE5E7EB)
 val UfaPhoto       = Color(0xFFD9E2DF)
+val UfaScrim       = Color(0xFF000000) // pocket-lock overlay

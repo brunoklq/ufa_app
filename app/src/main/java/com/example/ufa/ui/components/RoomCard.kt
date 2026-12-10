@@ -43,7 +43,7 @@ fun RoomCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(112.dp)
-                .background(UfaPhoto)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
         ) {
 
             val cover = room.coverPhoto
@@ -65,13 +65,13 @@ fun RoomCard(
             // Room type tag (will come from ML Kit later)
             Text(
                 text = room.roomType,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(8.dp)
-                    .background(Color(0xA6111827), RoundedCornerShape(50))
+                    .background(MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.65f), RoundedCornerShape(50))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             )
             // Favourite button

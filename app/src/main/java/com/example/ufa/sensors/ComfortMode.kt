@@ -11,6 +11,7 @@ import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -128,7 +129,7 @@ fun ComfortModeHost(content: @Composable () -> Unit) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.92f))
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.92f))
                     // Swallow every touch so nothing underneath can be pressed
                     .pointerInput(Unit) {
                         awaitPointerEventScope {

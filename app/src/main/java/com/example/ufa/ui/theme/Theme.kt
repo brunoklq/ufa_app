@@ -17,7 +17,11 @@ private val UfaColorScheme = lightColorScheme(
     surfaceVariant = UfaBg,
     onSurfaceVariant = UfaTextMuted,
     outline = UfaBorder,
-    outlineVariant = UfaBorder
+    outlineVariant = UfaBorder,
+    surfaceContainerHighest = UfaPhoto,   // photo placeholder
+    inverseSurface = UfaText,             // dark tag on photos
+    inverseOnSurface = UfaSurface,        // white text on photos/overlays
+    scrim = UfaScrim                      // pocket lock
 )
 
 @Composable
