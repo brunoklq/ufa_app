@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.example.ufa.data.AddressLookup
 import com.example.ufa.data.DEFAULT_LAT
 import com.example.ufa.data.DEFAULT_LNG
 import com.example.ufa.data.ListingEntity
@@ -53,6 +54,7 @@ class PostRoomViewModel(
     var hostName by mutableStateOf("")
     var hostPhone by mutableStateOf("")
     var hostEmail by mutableStateOf("")
+    var address by mutableStateOf("")   // optional: empty = use GPS (or keep the old location when editing)
 
     var error by mutableStateOf<String?>(null)
         private set
@@ -132,11 +134,20 @@ class PostRoomViewModel(
 
         isSaving = true
         viewModelScope.launch {
+            // If the user typed an address, turn it into coordinates first
+            val typed = address.trim()
+            val typedLocation = if (typed.isNotEmpty()) AddressLookup.find(getApplication(), typed) else null
+            if (typed.isNotEmpty() && typedLocation == null) {
+                error = "We couldn't find that address. Check it, or leave it empty to use your current location."
+                isSaving = false
+                return@launch
+            }
+
             val photoRows = photos.map { PhotoEntity(listingId = 0, filePath = it.filePath, roomType = it.roomType) }
             val base = original
 
             if (base != null) {
-                // ---- UPDATE: keep id, owner, location and date; change the details ----
+                // ---- UPDATE: keep id, owner and date; change the details ----
                 val updated = base.copy(
                     title = title.trim(),
                     price = priceValue,
@@ -145,7 +156,10 @@ class PostRoomViewModel(
                     availableFrom = availableFrom.ifBlank { "Now" },
                     hostName = hostName.trim(),
                     hostPhone = hostPhone.filter { it.isDigit() },
-                    hostEmail = hostEmail.trim()
+                    hostEmail = hostEmail.trim(),
+                    // New address typed → move the room there; otherwise keep the old location
+                    latitude = typedLocation?.latitude ?: base.latitude,
+                    longitude = typedLocation?.longitude ?: base.longitude
                 )
                 repository.updateListing(updated, photoRows)
                 // Saved photos the user removed → now we can delete their files
@@ -161,8 +175,9 @@ class PostRoomViewModel(
                     description = description.trim(),
                     roomType = photos.first().roomType,
                     availableFrom = availableFrom.ifBlank { "Now" },
-                    latitude = here?.latitude ?: DEFAULT_LAT,
-                    longitude = here?.longitude ?: DEFAULT_LNG,
+                    // Priority: typed address → GPS → Griffith College (default)
+                    latitude = typedLocation?.latitude ?: here?.latitude ?: DEFAULT_LAT,
+                    longitude = typedLocation?.longitude ?: here?.longitude ?: DEFAULT_LNG,
                     hostName = hostName.trim(),
                     hostPhone = hostPhone.filter { it.isDigit() },
                     hostEmail = hostEmail.trim()

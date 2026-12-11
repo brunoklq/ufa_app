@@ -161,12 +161,31 @@ fun PostRoomScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth()
             )
+            // ---- Location ----
+            Text("Location", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            OutlinedTextField(
+                value = viewModel.address, onValueChange = { viewModel.address = it },
+                label = { Text("Address (optional)") },
+                placeholder = { Text("12 Rathmines Rd, Dublin 6") },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_pin), contentDescription = null) },
+                supportingText = {
+                    Text(
+                        if (viewModel.isEditing) "Leave empty to keep the room where it is"
+                        else "Leave empty to use your current location"
+                    )
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(painterResource(R.drawable.ic_pin), null, tint = muted, modifier = Modifier.size(16.dp))
                 Text(
-                    if (viewModel.isEditing) "Location: stays where the room was posted"
-                    else here?.let { "Location: ${it.label} (your current position)" }
-                        ?: "Location: Griffith College (turn on location to use GPS)",
+                    when {
+                        viewModel.address.isNotBlank() -> "Location: the address above"
+                        viewModel.isEditing -> "Location: stays where the room was posted"
+                        else -> here?.let { "Location: ${it.label} (your current position)" }
+                            ?: "Location: Griffith College (turn on location or type an address)"
+                    },
                     fontSize = 12.sp, color = muted
                 )
             }
