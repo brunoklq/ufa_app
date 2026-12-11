@@ -24,11 +24,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         private set
 
     fun login(email: String, password: String) {
-        if (email.isBlank() || password.isBlank()) {
-            error = "Enter your email and password"
-            return
+        error = when {
+            email.isBlank() || password.isBlank() -> "Enter your email and password"
+            !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Enter a valid email"
+            else -> null
         }
-        error = null
+        if (error != null) return
         isLoading = true
         viewModelScope.launch {
             val user = repository.login(email.trim().lowercase(), password)
@@ -43,10 +44,14 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun register(name: String, email: String, phone: String, password: String, isLandlord: Boolean, accepted: Boolean) {
+        val digits = phone.filter { it.isDigit() }
         error = when {
-            name.isBlank() -> "Enter your name"
+            name.trim().length < 2 -> "Enter your full name"
             !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> "Enter a valid email"
-            password.length < 6 -> "Password must have at least 6 characters"
+            digits.length !in 8..15 -> "Enter a valid WhatsApp number with country code"
+            password.length < 8 -> "Password must have at least 8 characters"
+            password.none { it.isDigit() } || password.none { it.isLetter() } ->
+                "Password must contain letters and numbers"
             !accepted -> "Please accept the terms"
             else -> null
         }
@@ -57,7 +62,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
             val user = repository.register(
                 name = name.trim(),
                 email = email.trim().lowercase(),
-                phone = phone.filter { it.isDigit() },
+                phone = digits,
                 password = password,
                 isLandlord = isLandlord
             )

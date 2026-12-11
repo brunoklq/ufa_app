@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [UserEntity::class, ListingEntity::class, PhotoEntity::class, FavouriteEntity::class],
-    version = 1,
+    version = 2,                // 2 = favourites are now saved per user
     exportSchema = false
 )
 abstract class UfaDatabase : RoomDatabase() {

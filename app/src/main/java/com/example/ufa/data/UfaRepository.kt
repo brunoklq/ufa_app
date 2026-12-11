@@ -6,13 +6,15 @@ import androidx.room.withTransaction
 import com.example.ufa.RoomListing
 import com.example.ufa.RoomPhoto
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlin.collections.map
-import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 
 // Until GPS arrives (Step 9), distances are measured from Griffith College
 const val DEFAULT_LAT = 53.3310
@@ -20,8 +22,10 @@ const val DEFAULT_LNG = -6.2790
 
 
 
-//class UfaRepository private constructor(db: UfaDatabase) {
-class UfaRepository private constructor(private val db: UfaDatabase) {
+class UfaRepository private constructor(
+    private val db: UfaDatabase,
+    private val session: Session
+) {
     private val listingDao = db.listingDao()
     private val favouriteDao = db.favouriteDao()
 
@@ -29,11 +33,18 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
 
     private val userDao = db.userDao()
 
-// All available rooms, measured from the user and sorted by distance
+    // Favourite room IDs of the LOGGED-IN user. Switches automatically on login / logout.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val favouriteIds: Flow<List<Int>> =
+        session.userIdFlow.flatMapLatest { userId ->
+            if (userId == null) flowOf(emptyList()) else favouriteDao.observeIds(userId)
+        }
+
+    // All available rooms, measured from the user and sorted by distance
     val availableListings:  Flow<List<RoomListing>> =
         combine(
             listingDao.observeAvailable(),
-            favouriteDao.observeIds(),
+            favouriteIds,
             photoDao.observeAll(),
             LocationTracker.location
         )
@@ -50,7 +61,7 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
     fun listing(id: Int): Flow<RoomListing?> =
         combine(
             listingDao.observeById(id),
-            favouriteDao.observeIds(),
+            favouriteIds,
             photoDao.observeForListing(id),
             LocationTracker.location
         ) { listing, favIds, photos, here -> listing?.toListing(listing.id in favIds, photos, here)
@@ -76,7 +87,7 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
     fun myListings(ownerId: Int): Flow<List<RoomListing>> =
         combine(
             listingDao.observeByOwner(ownerId),
-            favouriteDao.observeIds(),
+            favouriteIds,
             photoDao.observeAll(),
             LocationTracker.location
         ) { listings, favIds, photos, here ->
@@ -119,9 +130,12 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
 
 
 
+    // Save / remove a favourite for the logged-in user
     suspend fun setFavourite(listingId: Int, favourite: Boolean) {
-        if (favourite) favouriteDao.add(FavouriteEntity(listingId))
-        else favouriteDao.remove(listingId)
+        val userId = session.userId ?: return
+        if (userDao.findById(userId) == null) return   // safety: the saved login points to a user that no longer exists
+        if (favourite) favouriteDao.add(FavouriteEntity(userId = userId, listingId = listingId))
+        else favouriteDao.remove(userId, listingId)
     }
 
     // Fill the database the first time the app runs
@@ -143,7 +157,10 @@ class UfaRepository private constructor(private val db: UfaDatabase) {
         @Volatile private var INSTANCE: UfaRepository? = null
         fun getInstance(context: Context): UfaRepository =
             INSTANCE ?: synchronized(this) {
-                INSTANCE ?: UfaRepository(UfaDatabase.getInstance(context)).also { INSTANCE = it }
+                INSTANCE ?: UfaRepository(
+                    UfaDatabase.getInstance(context),
+                    Session(context)
+                ).also { INSTANCE = it }
             }
     }
 }
@@ -153,7 +170,7 @@ private fun ListingEntity.toListing(
     favourite: Boolean,
     photos: List<PhotoEntity>,
     here : UserLocation?
-    ): RoomListing {
+): RoomListing {
     val result = FloatArray(1)
     Location.distanceBetween(here?.latitude?: DEFAULT_LAT, here?.longitude ?: DEFAULT_LNG, latitude, longitude, result)
     return RoomListing(

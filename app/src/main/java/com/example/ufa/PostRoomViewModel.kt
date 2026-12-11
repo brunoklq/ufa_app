@@ -1,6 +1,7 @@
 package com.example.ufa
 
 import android.app.Application
+import android.util.Patterns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -124,10 +125,13 @@ class PostRoomViewModel(
         error = when {
             photos.isEmpty() -> "Add at least one photo"
             photos.any { it.isClassifying } -> "Wait a moment, photos are still being analysed"
-            title.isBlank() -> "Add a title"
+            title.trim().length < 5 -> "Add a title (at least 5 characters)"
             priceValue == null || priceValue <= 0 -> "Enter a valid price per week"
+            (priceValue ?: 0) > 5000 -> "That price looks too high. Check the weekly price"
             hostName.isBlank() -> "Add your name"
-            hostPhone.isBlank() -> "Add your WhatsApp number"
+            hostPhone.filter { it.isDigit() }.length !in 8..15 -> "Enter a valid WhatsApp number with country code"
+            hostEmail.isNotBlank() && !Patterns.EMAIL_ADDRESS.matcher(hostEmail.trim()).matches() ->
+                "Enter a valid email, or leave it empty"
             else -> null
         }
         if (error != null || priceValue == null) return

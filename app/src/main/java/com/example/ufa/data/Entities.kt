@@ -59,19 +59,30 @@ data class PhotoEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val listingId: Int,
     val filePath: String,           // the image file lives in app storage, only the path is here
-    val roomType: String            // filled by ML Kit in Step 8
+    val roomType: String            // detected by ML Kit, or chosen by the user
 )
 
-// Table "favourites": IDs of saved rooms
+// Table "favourites": which rooms each user saved (one row per user + room)
 @Entity(
     tableName = "favourites",
-    foreignKeys = [ForeignKey(
-        entity = ListingEntity::class,
-        parentColumns = ["id"],
-        childColumns = ["listingId"],
-        onDelete = ForeignKey.CASCADE
-    )]
+    primaryKeys = ["userId", "listingId"],          // the same user can't save the same room twice
+    foreignKeys = [
+        ForeignKey(
+            entity = ListingEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["listingId"],
+            onDelete = ForeignKey.CASCADE           // room deleted → its favourites go too
+        ),
+        ForeignKey(
+            entity = UserEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["userId"],
+            onDelete = ForeignKey.CASCADE           // user deleted → their favourites go too
+        )
+    ],
+    indices = [Index("listingId")]
 )
 data class FavouriteEntity(
-    @PrimaryKey val listingId: Int
+    val userId: Int,
+    val listingId: Int
 )

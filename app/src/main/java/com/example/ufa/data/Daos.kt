@@ -36,14 +36,15 @@ interface ListingDao {
 
 @Dao
 interface FavouriteDao {
-    @Query("SELECT listingId FROM favourites")
-    fun observeIds(): Flow<List<Int>>
+    // Only the favourites of ONE user
+    @Query("SELECT listingId FROM favourites WHERE userId = :userId")
+    fun observeIds(userId: Int): Flow<List<Int>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun add(favourite: FavouriteEntity)
 
-    @Query("DELETE FROM favourites WHERE listingId = :listingId")
-    suspend fun remove(listingId: Int)
+    @Query("DELETE FROM favourites WHERE userId = :userId AND listingId = :listingId")
+    suspend fun remove(userId: Int, listingId: Int)
 }
 
 @Dao
