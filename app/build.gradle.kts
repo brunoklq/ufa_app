@@ -11,11 +11,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.ufa"
+        applicationId = "com.brunoklq.ufa"   // unique ID for publishing (com.example.* is rejected by Google Play)
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 1          // increases with every release (1, 2, 3…)
+        versionName = "1.0"      // what users see
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
