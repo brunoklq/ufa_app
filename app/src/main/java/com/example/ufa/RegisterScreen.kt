@@ -12,6 +12,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,12 +34,13 @@ fun RegisterScreen(
     onLoginClick: () -> Unit,
     error: String? = null
 ) {
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var isStudent by remember { mutableStateOf(true) }
-    var accepted by remember { mutableStateOf(false) }
+    // rememberSaveable keeps what the user typed when the phone rotates
+    var name by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var phone by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }          // not saved on purpose: passwords never go into saved state
+    var isStudent by rememberSaveable { mutableStateOf(true) }
+    var accepted by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -73,14 +75,12 @@ fun RegisterScreen(
         UfaTextField(stringResource(R.string.full_name), name, { name = it }, "Bruno Queiroz", R.drawable.ic_person)
         UfaTextField(stringResource(R.string.email), email, { email = it }, "you@griffith.ie", R.drawable.ic_mail, keyboardType = KeyboardType.Email)
         UfaTextField(stringResource(R.string.phone), phone, { phone = it }, "+353 87 123 4567", R.drawable.ic_phone, keyboardType = KeyboardType.Phone)
-        UfaTextField(stringResource(R.string.password), password, { password = it }, "At least 8 characters", R.drawable.ic_lock, isPassword = true)
+        UfaTextField(stringResource(R.string.password), password, { password = it }, "At least 8 characters, letters and numbers", R.drawable.ic_lock, isPassword = true, keyboardType = KeyboardType.Password)
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = accepted, onCheckedChange = { accepted = it })
             Text(stringResource(R.string.terms), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-
-        //UfaPrimaryButton(text = stringResource(R.string.create_account), onClick = onRegisterClick)
 
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)

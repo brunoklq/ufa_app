@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,14 +36,15 @@ fun HomeScreen(
     onFavouriteClick: (RoomListing) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var query by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All") }
+    // rememberSaveable: search and filters survive rotation
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf("All") }
     val filters = listOf("All", "Under €200", "€200–€300")
 
     // Filter sheet state
     var showFilters by remember { mutableStateOf(false) }
-    var maxPrice by remember { mutableFloatStateOf(PRICE_LIMIT) }
-    var selectedType by remember { mutableStateOf<String?>(null) }   // null = any type
+    var maxPrice by rememberSaveable { mutableFloatStateOf(PRICE_LIMIT) }
+    var selectedType by rememberSaveable { mutableStateOf<String?>(null) }   // null = any type
 
     // Filter by price chips + search + filter sheet, then sort by distance (as in the proposal)
     val visibleRooms = rooms

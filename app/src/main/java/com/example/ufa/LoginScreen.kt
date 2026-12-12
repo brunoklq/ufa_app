@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,8 +46,8 @@ fun LoginScreen(
     onSignUpClick: () -> Unit,
     error: String? = null
 ) {
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }      // survives rotation
+    var password by remember { mutableStateOf("") }           // not saved on purpose (security)
     var showForgot by remember { mutableStateOf(false) }   // "Forgot password?" dialog
 
     Column(

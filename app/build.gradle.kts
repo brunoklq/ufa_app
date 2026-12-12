@@ -23,7 +23,7 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true   // R8: removes unused code/resources and shrinks the APK (release only)
             }
         }
     }

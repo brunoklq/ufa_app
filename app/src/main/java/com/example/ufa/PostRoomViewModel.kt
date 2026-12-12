@@ -15,6 +15,7 @@ import com.example.ufa.data.DEFAULT_LNG
 import com.example.ufa.data.ListingEntity
 import com.example.ufa.data.LocationTracker
 import com.example.ufa.data.PhotoEntity
+import com.example.ufa.data.PhotoStorage
 import com.example.ufa.data.RoomClassifier
 import com.example.ufa.data.Session
 import com.example.ufa.data.UfaRepository
@@ -93,10 +94,11 @@ class PostRoomViewModel(
         }
     }
 
-    // New photo from the camera → show it straight away, then classify it with ML Kit
+    // New photo from the camera → show it straight away, shrink it, then classify it with ML Kit
     fun addPhoto(path: String) {
         photos.add(PhotoDraft(path, isClassifying = true))
         viewModelScope.launch {
+            PhotoStorage.compress(path)   // ~4 MB camera photo → ~300 KB (runs off the main thread)
             val detected = RoomClassifier.classify(getApplication(), path)
             // Find the photo by path (the user may have removed other photos meanwhile)
             val index = photos.indexOfFirst { it.filePath == path }
