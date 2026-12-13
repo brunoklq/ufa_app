@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UFA logo used inside the app (Login screen).
+     Same artwork as the launcher icon: white house + amber dot on UFA teal. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+
+    <!-- Teal rounded tile -->
+    <path
+        android:fillColor="#0E7C66"
+        android:pathData="M16,0 H56 A16,16 0 0 1 72,16 V56 A16,16 0 0 1 56,72 H16 A16,16 0 0 1 0,56 V16 A16,16 0 0 1 16,0 Z" />
+
+    <!-- House with door cut out (same shape as the launcher icon, moved into this 72x72 canvas) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M36,15 L59,34 L53,34 L53,56 L19,56 L19,34 L13,34 Z
+                          M31,56 L31,44 Q31,41 34,41 L38,41 Q41,41 41,44 L41,56 Z" />
+
+    <!-- Amber favourite dot -->
+    <path
+        android:fillColor="#F4A62A"
+        android:pathData="M48,22 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>

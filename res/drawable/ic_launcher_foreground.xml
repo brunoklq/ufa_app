@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UFA app icon: a white house (find a home) on the UFA teal background.
+     Adaptive icon canvas = 108dp; keep the drawing inside the central 66dp "safe zone". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- House with a door cut out (evenOdd makes the inner shape a hole) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,33 L77,52 L71,52 L71,74 L37,74 L37,52 L31,52 Z
+                          M49,74 L49,62 Q49,59 52,59 L56,59 Q59,59 59,62 L59,74 Z" />
+
+    <!-- Amber dot = the "favourite" accent from the UFA design -->
+    <path
+        android:fillColor="#F4A62A"
+        android:pathData="M66,40 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
