@@ -24,6 +24,10 @@ interface ListingDao {
     @Query("SELECT COUNT(*) FROM listings")
     suspend fun count(): Int
 
+    // Sample rooms have no owner (ownerId = null). Users' own rooms are never touched.
+    @Query("DELETE FROM listings WHERE ownerId IS NULL")
+    suspend fun deleteSeedListings()
+
     @Insert suspend fun insert(listing: ListingEntity): Long          // Create
     @Insert suspend fun insertAll(listings: List<ListingEntity>)
     @Update suspend fun update(listing: ListingEntity)                 // Update
@@ -60,6 +64,10 @@ interface PhotoDao {
 
     @Query("DELETE FROM photos WHERE listingId = :listingId")
     suspend fun deleteForListing(listingId: Int)
+
+    // Photo files of the sample rooms (deleted before the sample data is replaced)
+    @Query("SELECT photos.filePath FROM photos INNER JOIN listings ON photos.listingId = listings.id WHERE listings.ownerId IS NULL")
+    suspend fun seedPhotoPaths(): List<String>
 
     @Insert suspend fun insert(photo: PhotoEntity)
     @Delete suspend fun delete(photo: PhotoEntity)

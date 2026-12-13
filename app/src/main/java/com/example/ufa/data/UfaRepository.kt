@@ -2,6 +2,7 @@ package com.example.ufa.data
 
 import android.content.Context
 import android.location.Location
+import androidx.core.content.edit
 import androidx.room.withTransaction
 import com.example.ufa.RoomListing
 import com.example.ufa.RoomPhoto
@@ -23,6 +24,7 @@ const val DEFAULT_LNG = -6.2790
 
 
 class UfaRepository private constructor(
+    private val appContext: Context,     // needed to read the sample photos from assets
     private val db: UfaDatabase,
     private val session: Session
 ) {
@@ -138,9 +140,40 @@ class UfaRepository private constructor(
         else favouriteDao.remove(userId, listingId)
     }
 
-    // Fill the database the first time the app runs
-    suspend fun seedIfEmpty() {
-        if (listingDao.count() == 0) listingDao.insertAll(seedListings)
+    // Sample data: inserted on the first launch, and replaced when SEED_VERSION changes.
+    // Rooms posted by users (ownerId != null) are always kept.
+    suspend fun seedIfEmpty() = withContext(Dispatchers.IO) {
+        val prefs = appContext.getSharedPreferences("ufa_seed", Context.MODE_PRIVATE)
+        val upToDate = prefs.getInt("version", 0) >= SEED_VERSION
+        if (upToDate && listingDao.count() > 0) return@withContext
+
+        // 1. Remove the old sample rooms and their photo files
+        val oldFiles = photoDao.seedPhotoPaths()
+        listingDao.deleteSeedListings()            // photos + favourites go too (CASCADE)
+        oldFiles.forEach { File(it).delete() }
+
+        // 2. Copy each sample photo from assets into app storage (like a camera photo)
+        val dir = File(appContext.filesDir, "room_photos").apply { mkdirs() }
+        val rooms = seedRooms.mapIndexed { i, room ->
+            room.listing to room.photos.mapIndexed { j, photo ->
+                val file = File(dir, "seed_${i}_${j}_${photo.asset}")
+                appContext.assets.open("seed_photos/${photo.asset}").use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                photo.roomType to file.absolutePath
+            }
+        }
+
+        // 3. Insert every room with its photos in ONE transaction
+        db.withTransaction {
+            rooms.forEach { (listing, photos) ->
+                val id = listingDao.insert(listing).toInt()
+                photos.forEach { (type, path) ->
+                    photoDao.insert(PhotoEntity(listingId = id, filePath = path, roomType = type))
+                }
+            }
+        }
+        prefs.edit { putInt("version", SEED_VERSION) }
     }
 
 
@@ -158,6 +191,7 @@ class UfaRepository private constructor(
         fun getInstance(context: Context): UfaRepository =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: UfaRepository(
+                    context.applicationContext,
                     UfaDatabase.getInstance(context),
                     Session(context)
                 ).also { INSTANCE = it }
